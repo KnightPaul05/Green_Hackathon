@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "api_url": "https://api.greenaihack.org",
+  "event_id": "centralesupelec-2026",
+  "team_id": "186be1cd-7824-4362-a45d-cf4b6017e356",
+  "team_name": "Les poules tueuses",
+  "team_slug": "les-poules-tueuses",
+  "submission_remote": "greenaihack",
+  "dvc_remote": "greenaihack",
+  "defaults": {
+    "script": "my_eval.py",
+    "models": []
+  }
+}
