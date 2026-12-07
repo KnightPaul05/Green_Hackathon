@@ -14,6 +14,7 @@ Ce que le script fait, sur la validation (meme decoupage 80/20, graine 42) :
 Les probabilites sont enregistrees dans resultats/probas_validation.csv pour d'autres analyses.
 """
 
+import argparse
 import csv
 from pathlib import Path
 
@@ -55,10 +56,10 @@ def probas_tfidf(textes_entr, y_entr, textes_val):
 
 
 @torch.inference_mode()
-def probas_minilm(textes_val):
+def probas_minilm(textes_val, dossier=DOSSIER_MINILM):
     peripherique = "cuda" if torch.cuda.is_available() else "cpu"
-    tokeniseur = AutoTokenizer.from_pretrained(DOSSIER_MINILM)
-    modele = AutoModelForSequenceClassification.from_pretrained(DOSSIER_MINILM, use_kernels=False)
+    tokeniseur = AutoTokenizer.from_pretrained(dossier)
+    modele = AutoModelForSequenceClassification.from_pretrained(dossier, use_kernels=False)
     modele = modele.to(peripherique).eval()
     probas = []
     for depart in range(0, len(textes_val), 128):
@@ -82,6 +83,10 @@ def afficher_ligne(nom, valeurs):
 
 
 def main():
+    parseur = argparse.ArgumentParser()
+    parseur.add_argument("--modele", default=str(DOSSIER_MINILM), help="dossier du transformer fine-tune")
+    dossier = Path(parseur.parse_args().modele)
+
     textes_entr, textes_val, y_entr, y_val = lire_donnees()
     y_val = np.array(y_val)
     anglais = np.array([est_anglais(texte) for texte in textes_val])
@@ -89,12 +94,12 @@ def main():
 
     print("Entrainement de la TF-IDF sur les 80 %...")
     p_tfidf = probas_tfidf(textes_entr, y_entr, textes_val)
-    print("Prediction du MiniLM...")
-    p_minilm = probas_minilm(textes_val)
+    print(f"Prediction de {dossier}...")
+    p_minilm = probas_minilm(textes_val, dossier)
 
     print(f"\n{'modele':<28} {'globale':>8} {'anglais':>8} {'hors angl.':>11} {'estim. test':>15}")
     afficher_ligne("TF-IDF mots + caracteres", accuracies((p_tfidf > 0.5) == y_val, anglais))
-    afficher_ligne("MiniLM fine-tune", accuracies((p_minilm > 0.5) == y_val, anglais))
+    afficher_ligne(dossier.name[:28], accuracies((p_minilm > 0.5) == y_val, anglais))
 
     print("\nCascade : la TF-IDF decide si sa probabilite depasse le seuil (ou est sous 1 - seuil),")
     print("sinon le texte part au MiniLM.\n")

@@ -109,13 +109,25 @@ def traduire_tout(taches, traducteur, taille_lot):
     return resultats
 
 
+def traduction_plausible(source, traduction):
+    """NLLB traduit phrase par phrase : sur un texte de plusieurs phrases, il lui arrive
+    de n'en traduire qu'une partie (ou de boucler). On ecarte les traductions dont la
+    longueur s'eloigne trop de celle du texte source."""
+    rapport = len(traduction) / max(1, len(source))
+    return bool(traduction.strip()) and 0.5 <= rapport <= 2.0
+
+
 def ecrire(resultats):
+    ecartees = 0
     with FICHIER_SORTIE.open("w", newline="", encoding="utf-8") as fichier:
         ecrivain = csv.writer(fichier)
         ecrivain.writerow(["id", "text", "label", "langue", "id_source"])
         for numero, (ligne, langue, traduction) in enumerate(resultats, start=1):
-            if traduction.strip():
-                ecrivain.writerow([f"tr{numero}", traduction, ligne["label"], langue, ligne["id"]])
+            if not traduction_plausible(ligne["text"], traduction):
+                ecartees += 1
+                continue
+            ecrivain.writerow([f"tr{numero}", traduction, ligne["label"], langue, ligne["id"]])
+    print(f"{ecartees} traductions ecartees (longueur incoherente avec le texte source)")
 
 
 def main():

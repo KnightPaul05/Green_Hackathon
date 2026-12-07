@@ -28,7 +28,7 @@ import torch  # noqa: E402
 from transformers import AutoModelForSequenceClassification, AutoTokenizer  # noqa: E402
 
 ECHANTILLON = Path("data/sample.csv")
-DOSSIER_MINILM = Path("models/minilm_finetune")
+DOSSIER_MINILM = Path("models/minilm_traduit")
 MAX_TOKENS = 128
 TAILLE_LOT_GPU = 512
 TAILLE_LOT_CPU = 64
