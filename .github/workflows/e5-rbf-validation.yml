@@ -21,8 +21,15 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: false
-      - name: Compare linear and RBF SVMs
+      - name: Validate and export the RBF classifier
         env:
           HF_HUB_DISABLE_TELEMETRY: "1"
           TOKENIZERS_PARALLELISM: "false"
-        run: uv run --locked --python 3.12 python -u train_e5_rbf.py
+        run: uv run --locked --python 3.12 python -u train_e5_rbf.py --export
+      - name: Upload the RBF classifier
+        uses: actions/upload-artifact@v4
+        with:
+          name: e5-rbf-classifier
+          path: models/e5-rbf/classifier.joblib
+          if-no-files-found: error
+          retention-days: 14
