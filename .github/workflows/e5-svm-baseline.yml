@@ -1,0 +1,26 @@
+name: Validate E5 SVM baseline
+on:
+  push:
+    branches: [paul]
+    paths:
+      - .github/workflows/e5-svm-baseline.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Train and report validation metrics
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          TOKENIZERS_PARALLELISM: "false"
+        run: uv run --python 3.12 train_e5_svm.py --metrics-only
