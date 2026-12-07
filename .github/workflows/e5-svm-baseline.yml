@@ -9,9 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  validation:
+  lock:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,8 +18,38 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: false
-      - name: Train and report validation metrics
+      - name: Lock submission dependencies
+        run: |
+          uv lock --python 3.12
+          echo BEGIN_UV_LOCK
+          gzip -n -c uv.lock | base64 -w 120
+          echo END_UV_LOCK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-lock
+          path: uv.lock
+          if-no-files-found: error
+
+  validation:
+    needs: lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-lock
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Train and export the SVM bundle
+        run: uv run --locked python train_e5_svm.py
+      - name: Check offline inference
         env:
-          HF_HUB_DISABLE_TELEMETRY: "1"
-          TOKENIZERS_PARALLELISM: "false"
-        run: uv run --python 3.12 train_e5_svm.py --metrics-only
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: |
+          uv run --locked python eval_e5_svm.py
+          uv run --locked python -c "import csv, json; n = sum(1 for _ in csv.DictReader(open('data/sample.csv', newline='', encoding='utf-8'))); p = json.load(open('predictions.json'))['predictions']; assert len(p) == n and set(p) <= {0, 1}; print(f'{n} predictions verified')"
