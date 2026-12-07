@@ -41,14 +41,27 @@ def lire_arguments():
     parseur.add_argument("--taille-lot", type=int, default=32)
     parseur.add_argument("--max-tokens", type=int, default=128)
     parseur.add_argument("--sous-echantillon", type=int, default=0, help="0 = tout le train")
+    parseur.add_argument(
+        "--tout-le-train",
+        action="store_true",
+        help="entraine sur 100 %% des donnees (pas de validation), garde la derniere epoque",
+    )
+    parseur.add_argument("--mesurer-cpu", action="store_true", help="mesure aussi le temps d'inference sur CPU")
+    parseur.add_argument(
+        "--donnees-supplementaires",
+        default="",
+        help="CSV d'exemples ajoutes a l'entrainement uniquement (ex. data/train_traduit.csv)",
+    )
     return parseur.parse_args()
 
 
-def lire_donnees(sous_echantillon):
+def lire_donnees(sous_echantillon, tout_le_train=False):
     with FICHIER_TRAIN.open(newline="", encoding="utf-8") as fichier:
         lignes = list(csv.DictReader(fichier))
     textes = [ligne["text"] for ligne in lignes]
     labels = [int(ligne["label"]) for ligne in lignes]
+    if tout_le_train:
+        return textes, [], labels, []
     # Meme decoupage que les notebooks : resultats comparables
     textes_entr, textes_val, y_entr, y_val = train_test_split(
         textes, labels, test_size=0.2, stratify=labels, random_state=42
@@ -57,6 +70,20 @@ def lire_donnees(sous_echantillon):
         textes_entr, y_entr = textes_entr[:sous_echantillon], y_entr[:sous_echantillon]
         textes_val, y_val = textes_val[: sous_echantillon // 4], y_val[: sous_echantillon // 4]
     return textes_entr, textes_val, y_entr, y_val
+
+
+def lire_supplementaires(chemin, textes_val):
+    """Exemples ajoutes a l'entrainement seulement. Securite : on refuse tout exemple
+    dont le texte source serait dans la validation (sinon l'estimation serait faussee)."""
+    with FICHIER_TRAIN.open(newline="", encoding="utf-8") as fichier:
+        texte_par_id = {ligne["id"]: ligne["text"] for ligne in csv.DictReader(fichier)}
+    validation = set(textes_val)
+    with chemin.open(newline="", encoding="utf-8") as fichier:
+        lignes = list(csv.DictReader(fichier))
+    fuites = [ligne for ligne in lignes if texte_par_id.get(ligne["id_source"]) in validation]
+    if fuites:
+        raise SystemExit(f"{len(fuites)} exemples supplementaires viennent de la validation : arret")
+    return [ligne["text"] for ligne in lignes], [int(ligne["label"]) for ligne in lignes]
 
 
 def preparer_lots(tokeniseur, textes, labels, taille_lot, melanger, max_tokens):
@@ -106,7 +133,11 @@ def main():
     if peripherique == "cpu":
         print("Attention : pas de GPU vu par PyTorch, l'entrainement sera tres lent.")
 
-    textes_entr, textes_val, y_entr, y_val = lire_donnees(arguments.sous_echantillon)
+    textes_entr, textes_val, y_entr, y_val = lire_donnees(arguments.sous_echantillon, arguments.tout_le_train)
+    if arguments.donnees_supplementaires:
+        textes_sup, y_sup = lire_supplementaires(Path(arguments.donnees_supplementaires), textes_val)
+        textes_entr, y_entr = textes_entr + textes_sup, y_entr + y_sup
+        print(f"{len(textes_sup)} exemples supplementaires ajoutes a l'entrainement")
     print(f"{len(textes_entr)} textes d'entrainement, {len(textes_val)} de validation")
 
     tokeniseur = AutoTokenizer.from_pretrained(arguments.modele)
@@ -117,7 +148,9 @@ def main():
     ).to(peripherique)
 
     lots_entr = preparer_lots(tokeniseur, textes_entr, y_entr, arguments.taille_lot, True, arguments.max_tokens)
-    lots_val = preparer_lots(tokeniseur, textes_val, y_val, 128, False, arguments.max_tokens)
+    lots_val = None if arguments.tout_le_train else preparer_lots(
+        tokeniseur, textes_val, y_val, 128, False, arguments.max_tokens
+    )
 
     optimiseur = torch.optim.AdamW(modele.parameters(), lr=arguments.taux_apprentissage, weight_decay=0.01)
     nb_pas = len(lots_entr) * arguments.epoques
@@ -144,6 +177,9 @@ def main():
             if pas % 100 == 0:
                 print(f"  epoque {epoque}, pas {pas}/{len(lots_entr)}, perte {perte.item():.4f}")
 
+        if arguments.tout_le_train:
+            print(f"Epoque {epoque} terminee ({time.perf_counter() - debut:.0f} s)")
+            continue
         accuracy = evaluer(modele, lots_val, peripherique)
         print(f"Epoque {epoque} : accuracy validation {accuracy:.4f} ({time.perf_counter() - debut:.0f} s)")
         if accuracy > meilleure_accuracy:
@@ -152,8 +188,16 @@ def main():
             tokeniseur.save_pretrained(dossier_sortie)
             print(f"  meilleur modele enregistre dans {dossier_sortie}")
 
+    if arguments.tout_le_train:
+        modele.save_pretrained(dossier_sortie)
+        tokeniseur.save_pretrained(dossier_sortie)
+        print(f"Modele entraine sur 100 % des donnees enregistre dans {dossier_sortie}")
+        return
+
     print(f"\nMeilleure accuracy de validation : {meilleure_accuracy:.4f}")
-    print("Pour comparaison : TF-IDF mots + caracteres = 0,843 en validation, 0,788 sur le test reel.")
+    print("Reperes validation : TF-IDF 0,843 ; MiniLM 0,898 (0,838 sur le test reel)")
+    if not arguments.mesurer_cpu:
+        return
 
     duree_chargement, duree_prediction = mesurer_inference_cpu(dossier_sortie, textes_val, arguments.max_tokens)
     duree_test = duree_chargement + duree_prediction * TAILLE_TEST / len(textes_val)
