@@ -1,0 +1,28 @@
+name: Validate E5 RBF SVM
+
+on:
+  push:
+    branches: [paul-rbf-validation]
+    paths:
+      - .github/workflows/e5-rbf-validation.yml
+      - train_e5_rbf.py
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Compare linear and RBF SVMs
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          TOKENIZERS_PARALLELISM: "false"
+        run: uv run --locked --python 3.12 python -u train_e5_rbf.py
