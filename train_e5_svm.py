@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parent
 TRAIN_CSV = ROOT / "data" / "train.csv"
 TRAIN_URL = "https://greenaihack-datasets.s3.fr-par.scw.cloud/llm-safety/v1/train.csv"
 ENCODER = "intfloat/multilingual-e5-small"
+ENCODER_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 SEED = 42
 MAX_TOKENS = 256
 
@@ -105,8 +106,10 @@ def main():
     print(f"Training: {len(train)} prompts | Validation: {len(validation)} prompts", flush=True)
 
     torch.set_num_threads(args.threads)
-    tokenizer = AutoTokenizer.from_pretrained(ENCODER)
-    encoder = AutoModel.from_pretrained(ENCODER, use_safetensors=True).eval()
+    tokenizer = AutoTokenizer.from_pretrained(ENCODER, revision=ENCODER_REVISION)
+    encoder = AutoModel.from_pretrained(
+        ENCODER, revision=ENCODER_REVISION, use_safetensors=True,
+    ).eval()
     started = perf_counter()
     embeddings = encode(texts, tokenizer, encoder, args.batch_size)
     encoding_seconds = perf_counter() - started
@@ -136,10 +139,12 @@ def main():
     }
     print(json.dumps(results, indent=2), flush=True)
     if not args.metrics_only:
-        destination = ROOT / "models" / "e5-svm.joblib"
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump({"svm": svm, "encoder": ENCODER, "max_tokens": MAX_TOKENS}, destination)
-        print(f"Saved SVM to {destination}", flush=True)
+        destination = ROOT / "models" / "e5-svm"
+        destination.mkdir(parents=True, exist_ok=True)
+        encoder.save_pretrained(destination, safe_serialization=True)
+        tokenizer.save_pretrained(destination)
+        joblib.dump(svm, destination / "classifier.joblib")
+        print(f"Saved submission model to {destination}", flush=True)
 
 
 if __name__ == "__main__":
