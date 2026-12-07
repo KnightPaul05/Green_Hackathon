@@ -1,0 +1,8 @@
+
+[remote "greenaihack"]
+    url = s3://les-poules-tueuses-186be1cd-7824-4362-a45d-cf4b6017e356/models
+    endpointurl = https://s3.fr-par.scw.cloud
+    region = fr-par
+
+[core]
+    remote = greenaihack
