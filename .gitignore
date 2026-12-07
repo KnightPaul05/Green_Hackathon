@@ -2,6 +2,9 @@
 /.dvc/config.local
 /.dvc/cache/
 /.dvc/tmp/
+/.dvc/.gitignore
+/.dvc/config
+
 
 # Python and tooling
 /.venv/
@@ -51,3 +54,5 @@ emissions.csv
 *.tflite
 *.pkl
 *.joblib
+.gitignore
+greenaihack.json
