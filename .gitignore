@@ -56,3 +56,6 @@ emissions.csv
 *.joblib
 .gitignore
 greenaihack.json
+
+# Données dérivées générées localement (augmentations)
+/data/augmented/

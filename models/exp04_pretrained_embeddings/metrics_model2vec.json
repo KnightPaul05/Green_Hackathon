@@ -1,0 +1,21 @@
+{
+  "experiment": "exp04_pretrained_embeddings",
+  "embedding": "minishlab/potion-multilingual-128M",
+  "dim": 256,
+  "n_params": 128090368,
+  "encode_ms_per_text": 0.24,
+  "classifiers": [
+    {
+      "classifieur": "XGBoost",
+      "acc_train": 0.9776,
+      "acc_val": 0.8098,
+      "train_s": 11.7431
+    },
+    {
+      "classifieur": "LogisticRegression",
+      "acc_train": 0.7895,
+      "acc_val": 0.7888,
+      "train_s": 0.1733
+    }
+  ]
+}

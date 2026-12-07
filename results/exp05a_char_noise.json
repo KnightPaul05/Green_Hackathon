@@ -1,0 +1,7 @@
+{
+  "method": "char_noise",
+  "limit": null,
+  "n_textes": 20000,
+  "n_variantes": 17449,
+  "secondes": 1.7
+}

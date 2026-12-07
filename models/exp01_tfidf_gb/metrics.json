@@ -1,0 +1,6 @@
+{
+  "experiment": "exp01_tfidf_gb",
+  "val_accuracy": 0.8038,
+  "train_seconds": 72.7,
+  "infer_ms_per_text": 0.619
+}

@@ -1,0 +1,33 @@
+{
+  "experiment": "exp03_compare_classifiers",
+  "embedding_ms_per_text": 0.631,
+  "classifiers": [
+    {
+      "classifieur": "HistGB (sklearn)",
+      "acc_train": 0.9706,
+      "acc_val": 0.8038,
+      "n_arbres": 259.0,
+      "train_s": 8.5161,
+      "infer_ms_par_texte": 0.0072,
+      "taille_Mo": 1.5398
+    },
+    {
+      "classifieur": "XGBoost",
+      "acc_train": 0.9598,
+      "acc_val": 0.8056,
+      "n_arbres": 179.0,
+      "train_s": 6.8087,
+      "infer_ms_par_texte": 0.0014,
+      "taille_Mo": 0.806
+    },
+    {
+      "classifieur": "LogisticRegression",
+      "acc_train": 0.7892,
+      "acc_val": 0.7848,
+      "n_arbres": NaN,
+      "train_s": 0.1619,
+      "infer_ms_par_texte": 0.0021,
+      "taille_Mo": 0.0107
+    }
+  ]
+}
