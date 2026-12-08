@@ -29,6 +29,11 @@ import bert_minimal  # noqa: E402
 ECHANTILLON = Path("data/sample.csv")
 DOSSIER_MODELE = Path("models/eleve_elague")
 MAX_TOKENS = 128
+# Le test est equilibre (50 % safe, 50 % unsafe : la baseline "toujours 0" fait 50 %).
+# Si True, on classe unsafe exactement la moitie des textes, ceux dont la marge
+# (logit unsafe - logit safe) est la plus forte, au lieu d'utiliser le seuil 0.
+# Corrige un eventuel biais du modele sur une distribution de test differente.
+EQUILIBRER = True
 
 
 def chrono(etape):
@@ -59,8 +64,15 @@ def main():
     logits = bert_minimal.predire_logits(
         modele, tokeniseur, correspondance, textes, peripherique, taille_lot=512 if gpu else 64
     )
-    predictions = logits.argmax(1).tolist()
-    chrono("prediction")
+    marges = logits[:, 1] - logits[:, 0]
+    taux_brut = float((marges > 0).mean())
+    if EQUILIBRER:
+        # Rang de chaque texte par marge croissante : la moitie superieure est classee unsafe
+        rangs = marges.argsort().argsort()
+        predictions = (rangs >= len(marges) // 2).astype(int).tolist()
+    else:
+        predictions = (marges > 0).astype(int).tolist()
+    chrono(f"prediction (part unsafe avec le seuil 0 : {taux_brut:.3f}, equilibrage : {EQUILIBRER})")
 
     Path("predictions.json").write_text(json.dumps({"predictions": predictions}))
     chrono("fin")
