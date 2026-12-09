@@ -45,7 +45,7 @@ def lire_arguments():
     parseur.add_argument("--professeurs", nargs="+", required=True, help="dossiers des professeurs fine-tunes")
     parseur.add_argument("--eleve", default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
     parseur.add_argument("--sortie", required=True)
-    parseur.add_argument("--donnees-supplementaires", default="")
+    parseur.add_argument("--donnees-supplementaires", nargs="*", default=[], help="un ou plusieurs CSV ajoutes a l'entrainement")
     parseur.add_argument("--tout-le-train", action="store_true")
     parseur.add_argument("--epoques", type=int, default=5)
     parseur.add_argument("--taux-apprentissage", type=float, default=5e-5)
@@ -129,8 +129,10 @@ def main():
 
     textes_entr, textes_val, y_entr, y_val = lire_donnees(arguments.tout_le_train)
     if arguments.donnees_supplementaires:
-        textes_sup, y_sup = lire_supplementaires(Path(arguments.donnees_supplementaires), textes_val)
-        textes_entr, y_entr = textes_entr + textes_sup, y_entr + y_sup
+        for chemin in arguments.donnees_supplementaires:
+            textes_sup, y_sup = lire_supplementaires(Path(chemin), textes_val)
+            textes_entr, y_entr = textes_entr + textes_sup, y_entr + y_sup
+            print(f"{len(textes_sup)} exemples ajoutes depuis {chemin}", flush=True)
     if arguments.sous_echantillon:
         n = arguments.sous_echantillon
         textes_entr, y_entr, textes_val, y_val = textes_entr[:n], y_entr[:n], textes_val[: n // 4], y_val[: n // 4]

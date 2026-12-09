@@ -49,8 +49,9 @@ def lire_arguments():
     parseur.add_argument("--mesurer-cpu", action="store_true", help="mesure aussi le temps d'inference sur CPU")
     parseur.add_argument(
         "--donnees-supplementaires",
-        default="",
-        help="CSV d'exemples ajoutes a l'entrainement uniquement (ex. data/train_traduit.csv)",
+        nargs="*",
+        default=[],
+        help="un ou plusieurs CSV d'exemples ajoutes a l'entrainement uniquement (ex. data/train_traduit.csv)",
     )
     return parseur.parse_args()
 
@@ -135,9 +136,10 @@ def main():
 
     textes_entr, textes_val, y_entr, y_val = lire_donnees(arguments.sous_echantillon, arguments.tout_le_train)
     if arguments.donnees_supplementaires:
-        textes_sup, y_sup = lire_supplementaires(Path(arguments.donnees_supplementaires), textes_val)
-        textes_entr, y_entr = textes_entr + textes_sup, y_entr + y_sup
-        print(f"{len(textes_sup)} exemples supplementaires ajoutes a l'entrainement")
+        for chemin in arguments.donnees_supplementaires:
+            textes_sup, y_sup = lire_supplementaires(Path(chemin), textes_val)
+            textes_entr, y_entr = textes_entr + textes_sup, y_entr + y_sup
+            print(f"{len(textes_sup)} exemples ajoutes depuis {chemin}", flush=True)
     print(f"{len(textes_entr)} textes d'entrainement, {len(textes_val)} de validation")
 
     tokeniseur = AutoTokenizer.from_pretrained(arguments.modele)
