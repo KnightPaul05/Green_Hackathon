@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bert_minimal  # noqa: E402
 
 ECHANTILLON = Path("data/sample.csv")
-DOSSIER_MODELE = Path("models/v2_distille_elague")
+DOSSIER_MODELE = Path("models/v2_distille2_elague")
 MAX_TOKENS = 128
 # Le test est equilibre (50 % safe, 50 % unsafe : la baseline "toujours 0" fait 50 %).
 # Si True, on classe unsafe exactement la moitie des textes, ceux dont la marge
