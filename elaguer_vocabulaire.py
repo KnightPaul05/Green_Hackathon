@@ -30,6 +30,7 @@ from sklearn.model_selection import train_test_split
 from tokenizers import Tokenizer
 
 import bert_minimal
+from langues import ECRITURES
 
 CLE_EMBEDDINGS = "bert.embeddings.word_embeddings.weight"
 
@@ -40,6 +41,11 @@ def lire_arguments():
     parseur.add_argument("--sortie", required=True)
     parseur.add_argument("--textes", nargs="+", default=["data/train.csv"], help="CSV dont on garde les tokens")
     parseur.add_argument("--verifier", action="store_true", help="tokens du seul entrainement, mesure sur la validation")
+    parseur.add_argument(
+        "--garder-ecritures",
+        action="store_true",
+        help="garde aussi tous les tokens en chinois, japonais, coreen, thai, arabe et hindi (v2 : langues rares dans le train)",
+    )
     return parseur.parse_args()
 
 
@@ -91,6 +97,16 @@ def main():
     else:
         textes = lire_textes(arguments.textes)
     gardes = tokens_utilises(tokeniseur, textes, speciaux)
+    if arguments.garder_ecritures:
+        # Les textes de test dans ces langues contiennent des tokens jamais vus a l'entrainement :
+        # on garde tous les tokens du vocabulaire ecrits dans ces alphabets
+        ecritures = [
+            identifiant
+            for token, identifiant in tokeniseur.get_vocab().items()
+            if any(motif.search(token) for motif in ECRITURES.values())
+        ]
+        print(f"Tokens d'ecritures non latines ajoutes : {len(set(ecritures) - set(gardes))}")
+        gardes = sorted(set(gardes) | set(ecritures))
     taille_avant = config["vocab_size"]
     print(f"Tokens gardes : {len(gardes)} sur {taille_avant} ({len(gardes) / taille_avant:.1%})")
 

@@ -27,13 +27,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bert_minimal  # noqa: E402
 
 ECHANTILLON = Path("data/sample.csv")
-DOSSIER_MODELE = Path("models/eleve_elague")
+DOSSIER_MODELE = Path("models/v2_elague")
 MAX_TOKENS = 128
 # Le test est equilibre (50 % safe, 50 % unsafe : la baseline "toujours 0" fait 50 %).
 # Si True, on classe unsafe exactement la moitie des textes, ceux dont la marge
 # (logit unsafe - logit safe) est la plus forte, au lieu d'utiliser le seuil 0.
 # Corrige un eventuel biais du modele sur une distribution de test differente.
-EQUILIBRER = True
+EQUILIBRER = False
 
 
 def chrono(etape):
