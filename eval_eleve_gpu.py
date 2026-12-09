@@ -33,7 +33,7 @@ MAX_TOKENS = 128
 # Si True, on classe unsafe exactement la moitie des textes, ceux dont la marge
 # (logit unsafe - logit safe) est la plus forte, au lieu d'utiliser le seuil 0.
 # Corrige un eventuel biais du modele sur une distribution de test differente.
-EQUILIBRER = False
+EQUILIBRER = True
 
 
 def chrono(etape):
